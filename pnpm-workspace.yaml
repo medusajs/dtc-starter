@@ -1,7 +1,7 @@
 packages:
   - "apps/**"
   - "!apps/backend/.medusa/**"
-
+  - "qa"
 # pnpm 11+
 allowBuilds:
   "@medusajs/telemetry": true
