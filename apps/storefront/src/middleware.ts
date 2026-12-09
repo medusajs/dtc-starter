@@ -88,7 +88,8 @@ async function getCountryCode(
  * Middleware to handle region selection and onboarding status.
  */
 export async function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname.includes(".")) {
+  // A file name only, like /robots.txt. A "." in an earlier segment, like /_2010_.html/store, is a page.
+  if (/\.[a-z0-9]+$/i.test(request.nextUrl.pathname)) {
     return NextResponse.next()
   }
 
