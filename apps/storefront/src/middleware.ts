@@ -58,12 +58,14 @@ async function getRegionMap(cacheId: string) {
     }
 
     // Create a map of country codes to regions.
+    const newRegionMap = new Map<string, HttpTypes.StoreRegion>()
     regions.forEach((region: HttpTypes.StoreRegion) => {
       region.countries?.forEach((c) => {
-        regionMapCache.regionMap.set(c.iso_2 ?? "", region)
+        newRegionMap.set(c.iso_2 ?? "", region)
       })
     })
 
+    regionMapCache.regionMap = newRegionMap
     regionMapCache.regionMapUpdated = Date.now()
   }
 
