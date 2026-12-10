@@ -23,38 +23,49 @@ async function getRegionMap(cacheId: string) {
     !regionMap.keys().next().value ||
     regionMapUpdated < Date.now() - 3600 * 1000
   ) {
-    // Fetch regions from Medusa. We can't use the JS client here because middleware is running on Edge and the client needs a Node environment.
-    const response = await fetch(`${BACKEND_URL}/store/regions`, {
-      method: "GET",
-      headers: {
-        "x-publishable-api-key": PUBLISHABLE_API_KEY!,
-      },
-      next: {
-        revalidate: 3600,
-        tags: [`regions-${cacheId}`],
-      },
-      cache: "force-cache",
-    })
+    let regions: HttpTypes.StoreRegion[] | undefined
 
-    if (!response.ok) {
-      throw new Error(`Backend returned ${response.status}`)
+    try {
+      // Fetch regions from Medusa. We can't use the JS client here because middleware is running on Edge and the client needs a Node environment.
+      const response = await fetch(`${BACKEND_URL}/store/regions`, {
+        method: "GET",
+        headers: {
+          "x-publishable-api-key": PUBLISHABLE_API_KEY!,
+        },
+        next: {
+          revalidate: 3600,
+          tags: [`regions-${cacheId}`],
+        },
+        cache: "force-cache",
+      })
+
+      if (!response.ok) {
+        throw new Error(`Backend returned ${response.status}`)
+      }
+
+      ;({ regions } = await response.json())
+    } catch (error) {
+      // Keep using the regions we have until the backend is back, so an outage doesn't break every page
+      if (regionMap.size) {
+        return regionMap
+      }
+
+      throw error
     }
-
-    const json = await response.json()
-
-    const { regions } = json
 
     if (!regions?.length) {
       return new Map<string, HttpTypes.StoreRegion>()
     }
 
     // Create a map of country codes to regions.
+    const newRegionMap = new Map<string, HttpTypes.StoreRegion>()
     regions.forEach((region: HttpTypes.StoreRegion) => {
       region.countries?.forEach((c) => {
-        regionMapCache.regionMap.set(c.iso_2 ?? "", region)
+        newRegionMap.set(c.iso_2 ?? "", region)
       })
     })
 
+    regionMapCache.regionMap = newRegionMap
     regionMapCache.regionMapUpdated = Date.now()
   }
 
@@ -88,7 +99,8 @@ async function getCountryCode(
  * Middleware to handle region selection and onboarding status.
  */
 export async function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname.includes(".")) {
+  // A file name only, like /robots.txt. A "." in an earlier segment, like /_2010_.html/store, is a page.
+  if (/\.[a-z0-9]+$/i.test(request.nextUrl.pathname)) {
     return NextResponse.next()
   }
 
@@ -128,6 +140,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|ucp|buy|_next/static|_next/image|favicon.ico|images|assets|png|svg|jpg|jpeg|gif|webp).*)",
+    "/((?!api/|ucp/|buy/|\\.well-known/|_next/static|_next/image|favicon.ico|images/|assets/|.*\\.(?:png|svg|jpg|jpeg|gif|webp)$).*)",
   ],
 }
