@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../fixtures/ui.fixtures";
 
 test("Home page displays shop information", async ({ page }) => {
   // Navigate to the storefront
@@ -18,30 +18,23 @@ test("Home page displays shop information", async ({ page }) => {
   await expect(page.getByTestId("nav-store-link")).toBeVisible();
 });
 
-test("Store page displays product search", async ({ page }) => {
+test("Store page displays product search", async ({ page, navigation, storePage }) => {
   await page.goto("/");
 
   // Navigate to the store using the UI
-  await page.getByTestId('nav-menu-button').click();
-  await page.getByTestId('store-link').click();
+  await navigation.openStore();
 
   // Verify navigation to the store page
   await expect(page).toHaveURL(/\/[a-z]{2}\/store(?:[/?#]|$)/);
 
   // Verify store page content
   await expect(
-    page.getByRole('heading', {
-      name: 'All products',
+    page.getByRole("heading", {
+      name: "All products",
       exact: true,
-    })
+    }),
   ).toBeVisible();
 
-  const searchInput = page.getByTestId('store-search-input');
-
-  await expect(searchInput).toBeVisible();
-  await expect(searchInput).toHaveAttribute(
-    'placeholder',
-    'Search products'
-  );
-
+  await expect(storePage.searchInput).toBeVisible();
+  await expect(storePage.searchInput).toHaveAttribute("placeholder", "Search products");
 });

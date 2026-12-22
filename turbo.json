@@ -18,6 +18,15 @@
     "test": {
       "outputs": []
     },
+    "@qa/web#test": {
+      "cache": false,
+      "outputs": [],
+      "passThroughEnv": [
+        "QA_BASE_URL",
+        "QA_API_BASE_URL",
+        "CI"
+      ]
+    },
     "seed": {
       "outputs": []
     }

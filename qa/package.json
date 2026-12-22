@@ -6,11 +6,21 @@
     "test": "playwright test",
     "test:ui": "playwright test --ui",
     "test:headed": "playwright test --headed",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint \"**/*.ts\" --max-warnings=0",
+    "lint:fix": "eslint \"**/*.ts\" --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check"
   },
   "devDependencies": {
+    "@eslint/js": "9.39.5",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
-    "typescript": "^7.0.2"
+    "eslint": "9.39.5",
+    "eslint-plugin-playwright": "2.12.2",
+    "prettier": "^3.9.6",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.0"
   }
 }
