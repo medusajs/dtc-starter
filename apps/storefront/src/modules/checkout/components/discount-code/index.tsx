@@ -1,6 +1,7 @@
 "use client"
 
 import { Badge, Heading, Input, Label, Text } from "@modules/common/components/ui"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import React from "react"
 
 import { applyPromotions } from "@lib/data/cart"
@@ -14,17 +15,60 @@ type DiscountCodeProps = {
   cart: HttpTypes.StoreCart
 }
 
+const hasShippingMethod = (cart: HttpTypes.StoreCart) =>
+  !!cart.shipping_methods?.length
+
+const hasPaymentSession = (cart: HttpTypes.StoreCart) =>
+  !!cart.payment_collection?.payment_sessions?.length
+
 const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   const [isOpen, setIsOpen] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState("")
+  const [shippingReset, setShippingReset] = React.useState(false)
+  const [paymentReset, setPaymentReset] = React.useState(false)
+
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+
+  const step = searchParams.get("step")
 
   const { promotions = [] } = cart
+
+  const toReselect = [
+    shippingReset && !hasShippingMethod(cart) && "delivery",
+    paymentReset && !hasPaymentSession(cart) && "payment",
+  ].filter(Boolean)
+
+  const updatePromotions = async (codes: string[]) => {
+    const updatedCart = await applyPromotions(codes)
+
+    const lostShipping =
+      hasShippingMethod(cart) && !hasShippingMethod(updatedCart)
+    const lostPayment =
+      hasPaymentSession(cart) && !hasPaymentSession(updatedCart)
+
+    if (lostShipping) {
+      setShippingReset(true)
+    }
+
+    if (lostPayment) {
+      setPaymentReset(true)
+    }
+
+    if (lostShipping && (step === "payment" || step === "review")) {
+      router.push(pathname + "?step=delivery", { scroll: false })
+    } else if (lostPayment && step === "review") {
+      router.push(pathname + "?step=payment", { scroll: false })
+    }
+  }
+
   const removePromotionCode = async (code: string) => {
     const validPromotions = promotions.filter(
       (promotion) => promotion.code !== code
     )
 
-    await applyPromotions(
+    await updatePromotions(
       validPromotions.filter((p) => p.code !== undefined).map((p) => p.code!)
     )
   }
@@ -43,7 +87,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
     codes.push(code.toString())
 
     try {
-      await applyPromotions(codes)
+      await updatePromotions(codes)
     } catch (e) {
       setErrorMessage(e instanceof Error ? e.message : String(e))
     }
@@ -98,6 +142,15 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
             </>
           )}
         </form>
+
+        {step && toReselect.length > 0 && (
+          <div role="status" data-testid="checkout-reset-message">
+            <Text className="txt-small text-ui-fg-base mb-5">
+              Your promotions changed the order. Please choose your{" "}
+              {toReselect.join(" and ")} method again.
+            </Text>
+          </div>
+        )}
 
         {promotions.length > 0 && (
           <div className="w-full flex items-center">
