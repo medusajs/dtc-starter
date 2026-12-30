@@ -68,6 +68,7 @@ const Shipping: React.FC<ShippingProps> = ({
   const pathname = usePathname()
 
   const isOpen = searchParams.get("step") === "delivery"
+  const hasShippingMethod = !!cart.shipping_methods?.length
 
   const _shippingMethods = availableShippingMethods?.filter(
     (sm) => (sm as unknown as { service_zone?: { fulfillment_set?: { type?: string; location?: { address: HttpTypes.StoreCartAddress } } } }).service_zone?.fulfillment_set?.type !== "pickup"
@@ -150,6 +151,13 @@ const Shipping: React.FC<ShippingProps> = ({
   useEffect(() => {
     setError(null)
   }, [isOpen])
+
+  useEffect(() => {
+    if (!hasShippingMethod) {
+      setShippingMethodId(null)
+      setShowPickupOptions(PICKUP_OPTION_OFF)
+    }
+  }, [hasShippingMethod])
 
   return (
     <div className="bg-white">

@@ -42,6 +42,8 @@ const Payment = ({
   const pathname = usePathname()
 
   const isOpen = searchParams.get("step") === "payment"
+  const hasShippingMethod = !!cart.shipping_methods?.length
+  const hasPaymentSession = !!cart.payment_collection?.payment_sessions?.length
 
   const setPaymentMethod = async (method: string) => {
     setError(null)
@@ -57,8 +59,9 @@ const Payment = ({
     (cart as unknown as Record<string, unknown>)?.gift_cards && ((cart as unknown as Record<string, unknown>)?.gift_cards as unknown[])?.length > 0 && cart?.total === 0
   )
 
-  const paymentReady =
-    (activeSession && (cart?.shipping_methods?.length ?? 0) !== 0) || paidByGiftcard
+  const paymentReady = (activeSession && hasShippingMethod) || paidByGiftcard
+
+  const canEdit = hasShippingMethod || paidByGiftcard
 
   const createQueryString = useCallback(
     (name: string, value: string) => {
@@ -110,6 +113,13 @@ const Payment = ({
     setError(null)
   }, [isOpen])
 
+  useEffect(() => {
+    if (!hasPaymentSession) {
+      setSelectedPaymentMethod("")
+      setPaymentComplete(false)
+    }
+  }, [hasPaymentSession])
+
   return (
     <div className="bg-white">
       <div className="flex flex-row items-center justify-between mb-6">
@@ -126,7 +136,7 @@ const Payment = ({
           Payment
           {!isOpen && paymentReady && <CheckCircleSolid />}
         </Heading>
-        {!isOpen && paymentReady && (
+        {!isOpen && canEdit && (
           <Text>
             <button
               onClick={handleEdit}
