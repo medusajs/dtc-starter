@@ -2,6 +2,7 @@
 
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
+import { FetchError } from "@medusajs/js-sdk"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
@@ -277,7 +278,13 @@ export async function applyPromotions(codes: string[]) {
 
       return cart
     })
-    .catch(medusaError)
+    .catch((error: unknown) => {
+      if (error instanceof FetchError && error.status === 400) {
+        return { error: "Check your promotion code and try again." }
+      }
+
+      return medusaError(error)
+    })
 }
 
 export async function applyGiftCard(code: string) {
@@ -329,7 +336,10 @@ export async function submitPromotionForm(
 ) {
   const code = formData.get("code") as string
   try {
-    await applyPromotions([code])
+    const result = await applyPromotions([code])
+    if ("error" in result) {
+      return result.error
+    }
   } catch (e: any) {
     return e.message
   }

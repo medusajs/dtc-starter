@@ -41,7 +41,13 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   ].filter(Boolean)
 
   const updatePromotions = async (codes: string[]) => {
+    setErrorMessage("")
     const updatedCart = await applyPromotions(codes)
+    if ("error" in updatedCart) {
+      setIsOpen(true)
+      setErrorMessage(updatedCart.error)
+      return
+    }
 
     const lostShipping =
       hasShippingMethod(cart) && !hasShippingMethod(updatedCart)
@@ -74,8 +80,6 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   }
 
   const addPromotionCode = async (formData: FormData) => {
-    setErrorMessage("")
-
     const code = formData.get("code")
     if (!code) {
       return
