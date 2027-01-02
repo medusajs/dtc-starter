@@ -1,6 +1,9 @@
 import {
   createInstantSearchAdapter,
+  parseSearchParams,
+  type InstantSearchRequest,
   type MedusaSdkLike,
+  type SearchClient,
 } from "@medusajs/instantsearch-adapter"
 
 import { sdk } from "@lib/config"
@@ -39,7 +42,7 @@ export const priceAttribute = (field: PriceField, currencyCode: string) =>
  * searches rather than short-circuiting, which is what the listing needs to
  * show every product before anything is refined.
  */
-export const { searchClient } = createInstantSearchAdapter({
+const { searchClient: adapter } = createInstantSearchAdapter({
   sdk: sdk as unknown as MedusaSdkLike,
   path: "/store/search",
   additionalSearchParameters: {
@@ -55,3 +58,44 @@ export const { searchClient } = createInstantSearchAdapter({
     `max_price_${currency}`,
   ]),
 })
+
+export const OPTION_VALUES_ATTRIBUTE = "option_values"
+
+// InstantSearch sees a single disjunctive facet. Split it by option title
+// so Size:S or Size:M can still be combined with Color:Red.
+function groupOptions(request: InstantSearchRequest): InstantSearchRequest {
+  const params = parseSearchParams(request.params)
+  const { facetFilters } = params
+  if (!Array.isArray(facetFilters)) {
+    return request
+  }
+
+  const grouped: (string | string[])[] = []
+  for (const filter of facetFilters) {
+    if (
+      !Array.isArray(filter) ||
+      !filter.every((value) => value.startsWith(OPTION_VALUES_ATTRIBUTE + ":"))
+    ) {
+      grouped.push(filter)
+      continue
+    }
+
+    const groups = new Map<string, string[]>()
+    for (const value of filter) {
+      const title = value.split(":", 2)[1]
+      const values = groups.get(title) ?? []
+      values.push(value)
+      groups.set(title, values)
+    }
+    grouped.push(...groups.values())
+  }
+
+  return { ...request, params: { ...params, facetFilters: grouped } }
+}
+
+export const searchClient: SearchClient = {
+  ...adapter,
+  search: (requests) => adapter.search(requests.map(groupOptions)),
+  searchForFacetValues: (requests) =>
+    adapter.searchForFacetValues(requests.map(groupOptions)),
+}
