@@ -6,6 +6,8 @@ type OrderSummaryProps = {
 }
 
 const OrderSummary = ({ order }: OrderSummaryProps) => {
+  const discount = order.discount_total - order.discount_tax_total
+
   const getAmount = (amount?: number | null) => {
     if (amount == null) {
       return
@@ -26,10 +28,10 @@ const OrderSummary = ({ order }: OrderSummaryProps) => {
           <span>{getAmount(order.item_subtotal)}</span>
         </div>
         <div className="flex flex-col gap-y-1">
-          {order.discount_subtotal > 0 && (
+          {discount > 0 && (
             <div className="flex items-center justify-between">
               <span>Discount</span>
-              <span>- {getAmount(order.discount_subtotal)}</span>
+              <span>- {getAmount(discount)}</span>
             </div>
           )}
           {order.gift_card_total > 0 && (
